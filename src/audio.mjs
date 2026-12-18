@@ -255,4 +255,3 @@ export function stopSpeech() {
   currentSpeech = null;
   window.speechSynthesis?.cancel();
 }
-

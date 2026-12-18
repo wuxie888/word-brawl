@@ -48,12 +48,27 @@ export function matchView(match, pair, names, keys, classes, tools) {
     '</section></div></main>';
 }
 
-export function connectPads(root) {
+// A slow first request must never cost either player part of their timer.
+// Separate DOM nodes let both players draw the same card simultaneously.
+export async function prepareCards(list) {
+  const decks = [new Map(), new Map()];
+  await Promise.all(list.words.flatMap(({ en }) => decks.map(async deck => {
+    const img = new Image();
+    img.alt = '图片题';
+    img.src = wordArt(list.id, en);
+    try { await img.decode(); }
+    catch { throw new Error('图卡 ' + en + ' 未能载入'); }
+    deck.set(en, img);
+  })));
+  return decks;
+}
+
+export function connectPads(root, decks) {
   const heads = root.querySelectorAll('.hud-player');
   return [...root.querySelectorAll('.answer-panel')].map((panel, i) => {
     const hud = heads[i];
     const health = hud.querySelector('.health');
-    return { hud, panel, health,
+    return { hud, panel, health, cards: decks?.[i],
       bar: health.querySelector('i'), echo: health.querySelector('.health-echo'), hpValue: hud.querySelector('.hp-value'),
       shield: hud.querySelector('.hud-shield'), combo: hud.querySelector('.hud-combo'), super: hud.querySelector('.super-key'),
       gauge: [...hud.querySelectorAll('.gauge i')], prompt: panel.querySelector('.prompt'),
@@ -127,12 +142,7 @@ export function paintPanel(ref, match, side, now) {
     ref.review.hidden = !question.review;
     ref.prompt.classList.toggle('picture', !question.prompt);
     if (question.prompt) displayText(ref.prompt, question.prompt, true);
-    else {
-      const img = new Image();
-      img.alt = '图片题';
-      img.src = wordArt(match.settings.listId, question.word.en);
-      ref.prompt.replaceChildren(img);
-    }
+    else ref.prompt.replaceChildren(ref.cards.get(question.word.en));
     ref.buttons.forEach((button, i) => displayText(button.querySelector('span'), question.options[i]));
   }
   if (last.feedback !== feedback) {

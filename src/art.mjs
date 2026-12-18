@@ -82,7 +82,10 @@ export const stages = [
 // actually viewed, without inserting megabytes of base64 into the DOM.
 export function art(file) {
   const packed = globalThis.__WORD_BRAWL_ART__;
-  if (!packed || !packed[file]) return new URL('assets/' + file, document.baseURI).href;
+  if (!packed || !packed[file]) {
+    const path = globalThis.__WORD_BRAWL_FILES__?.[file] ?? 'assets/' + file;
+    return new URL(path, document.baseURI).href;
+  }
   if (!packed[file].startsWith('blob:')) {
     const data = atob(packed[file]);
     const pixels = new Uint8Array(data.length);

@@ -1,10 +1,16 @@
 {
   "name": "word-brawl",
+  "version": "1.0.0",
+  "description": "单词大作战 · A same-screen vocabulary fighting game for two players",
+  "license": "MIT",
+  "homepage": "https://wuxie888.github.io/word-brawl/",
+  "repository": "github:wuxie888/word-brawl",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
+    "verify": "node scripts/verify.mjs",
     "test": "node --test"
   }
 }

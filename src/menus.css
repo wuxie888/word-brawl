@@ -3,7 +3,7 @@
   content:""; position:absolute; inset:0; z-index:-2; pointer-events:none;
   background:linear-gradient(112deg,#1d172cda,#111229d9 48%,#0c2239db),var(--arena-art) center/cover;
 }
-.screen:not(.screen-home,.screen-battle)::after {
+.screen:not(.screen-home,.screen-battle,[aria-busy=true])::after {
   content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
   background:radial-gradient(#a9cfff28 .9px,transparent 1px) 0 0 /7px 7px;
   mask-image:linear-gradient(146deg,black,transparent 35% 60%,black);
@@ -277,4 +277,3 @@
 }
 .victory-mark { width:min(26%,7.5rem); aspect-ratio:1; height:auto; top:50%; transform:translateY(-50%) }
 .screen-header h1 { padding-right:.18em }
-

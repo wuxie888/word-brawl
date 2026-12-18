@@ -4,7 +4,7 @@ import { volumeIcon, mutedIcon } from './icons.mjs';
 import { enableSound, setTension, sound, say, stopSpeech, fightMusic, stopMusic } from './audio.mjs';
 import { createMatch, answer, releaseSuper, step, togglePause } from './battle.mjs';
 import { BattleStage, preloadStage } from './stage.mjs';
-import { matchView, connectPads, paintPanel } from './match-view.mjs';
+import { matchView, connectPads, paintPanel, prepareCards } from './match-view.mjs';
 import { rememberMove, previewTape, openReview } from './replay.mjs';
 import { animateRoster } from './selection.mjs';
 
@@ -119,7 +119,7 @@ function header(title, back, extra = '') {
     '<h1>' + title + '</h1><div class="header-actions">' + extra + soundControl() + fullControl() + '</div></header>';
 }
 
-function show(which) {
+function show(which, decks) {
   cancelAnimationFrame(frame);
   announcement.textContent = '';
   launchId++;
@@ -139,7 +139,7 @@ function show(which) {
   if (which === 'battle') {
     stage = new BattleStage(app.querySelector('canvas'), [heroFor(0), heroFor(1)], options.stage, paintings,
       (...cue) => { if (options.sound) sound(...cue); });
-    battleRefs = connectPads(app);
+    battleRefs = connectPads(app, decks);
     lastCount = 0;
     frame = requestAnimationFrame(tick);
   }
@@ -334,14 +334,16 @@ async function startMatch() {
   app.setAttribute('aria-busy', 'true');
   try {
     const assets = preloadStage([heroFor(0), heroFor(1)], options.stage);
-    await assets.ready;
+    const [, decks] = await Promise.all([
+      assets.ready, options.mode === 'picture' ? prepareCards(activeList()) : null
+    ]);
     if (ticket !== launchId) return;
     paintings = assets.images;
     moves = [];
     match = createMatch({ ...options }, activeList().words, performance.now());
     setTension(false);
     if (options.sound && options.music) fightMusic();
-    show('battle');
+    show('battle', decks);
   } catch (problem) {
     app.inert = false;
     app.removeAttribute('aria-busy');
@@ -654,4 +656,3 @@ if (!['short','normal','long'].includes(options.length)) options.length = defaul
 if (![0,5,8,10,15].includes(options.seconds)) options.seconds = defaults.seconds;
 if (options.mode === 'picture' && !illustrated.has(activeList().id)) options.mode = 'en';
 show('home');
-
