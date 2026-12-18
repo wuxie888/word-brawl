@@ -1,0 +1,57 @@
+/* Skill preview and post-match playback share the same full-size ring.
+   Transport stays outside the picture while stepping through a landing. */
+.hero-bio .signature { display:flex; align-items:center; gap:.4em; min-height:2.15em; text-align:left; transition:background .15s }
+.hero-bio .signature span { font-style:normal; font-size:.82em }
+.hero-bio .signature:hover,.hero-bio .signature:focus-visible { background:var(--paper) }
+.screen-footer .replay-button { color:var(--gold); border:2px solid var(--gold); background:#0c1023 }
+.review-studio {
+  width:100%; max-width:none; height:100%; max-height:none; margin:0; padding:0;
+  background:#090b1a; color:var(--paper); border:none; overflow:hidden;
+  --space:clamp(13px,3vw,82px);
+}
+.review-studio[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto }
+.review-studio::backdrop { background:#090b1a }
+.studio-header,.transport { display:flex; align-items:center; gap:clamp(8px,1.45vw,28px) }
+.studio-header { padding:clamp(8px,1.34vh,19px) var(--space); background:linear-gradient(106deg,#242a40,transparent 50%); border-bottom:1px solid #444863 }
+.studio-header>span { font-family:var(--display); font-weight:950; color:#101324; background:#ffd321; clip-path:var(--slash); padding:.41em 1.23em; white-space:nowrap; font-style:italic }
+.studio-action { flex:1; color:var(--tone); font:italic 1000 clamp(18px,2.17vw,44px)/1.25 var(--display); transform:skew(-6deg) }
+.review-studio button { color:#fff7e6; padding:.65em 1.42em; border:1px solid #7785a6; background:#1d2237; border-radius:5px; font-weight:800; white-space:nowrap; min-height:40px }
+.review-studio button:enabled:hover { filter:brightness(1.3) }
+.review-studio button:disabled { opacity:.37 }
+.studio-stage { position:relative; min-height:0; background:var(--arena-art) center / cover }
+.studio-stage canvas { position:absolute; inset:0; width:100%; height:100% }
+.studio-controls { padding:.55rem var(--space) max(1.25rem,env(safe-area-inset-bottom)); border-top:1px solid #2c3c62 }
+.scrubber { position:relative; margin:.19rem 0 .73rem }
+.markers { height:.93rem; position:absolute; top:50%; left:8px; right:8px; transform:translateY(-50%); pointer-events:none }
+.markers i { height:100%; width:3px; background:var(--tone); position:absolute; bottom:0 }
+.markers i.special { width:.56rem; height:.56rem; transform:rotate(45deg); bottom:111% }
+.scrubber input { position:relative; margin:0; padding:0; display:block; width:100%; height:1.74rem; cursor:ew-resize; accent-color:var(--gold); background:transparent; border:none }
+.transport .studio-time { margin-left:auto; font-variant-numeric:tabular-nums; color:#e5e8fb; white-space:nowrap }
+.review-studio [data-play=play] { width:8.5rem; background:var(--gold); color:#151225; border:0; font-weight:1000 }
+.review-studio [data-play=speed] { width:6rem; color:var(--gold); font-family:var(--display); font-style:italic; font-weight:950 }
+@media(max-width:660px) {
+  .studio-header { padding:12px 10px }
+  .studio-header>span { display:none }
+  .review-studio button { font-size:13px; padding:.53em .74em }
+  .transport { gap:6px }
+  .transport .studio-time { font-size:12px }
+  .review-studio [data-play=play],.review-studio [data-play=speed] { width:4.15rem; padding:.33em }
+  .studio-stage { align-self:center; height:min(95vw,100%); width:100% }
+  .review-studio[open] { background:linear-gradient(#0b0f22a6,#090b1a 58%),var(--arena-art) center / cover }
+  .screen-result .screen-footer .button { padding:.65em .72em }
+  .screen-result .screen-footer .primary { min-width:0; flex:1 }
+  .screen-result .screen-footer { gap:.4rem }
+}
+@media(max-width:370px) {
+  .review-studio button { padding:.53em .5em }
+  .transport .studio-time { font-size:10px }
+  .review-studio [data-play=play],.review-studio [data-play=speed] { width:3.25rem }
+  .screen-result .screen-footer .button { padding:.65em .48em }
+}
+@media(max-height:490px) {
+  .studio-controls { padding:.24rem var(--space) .45rem }
+  .scrubber { margin:.1rem 0 .23rem }
+  .studio-header { padding:.35rem var(--space) }
+  .studio-header>span { font-size:.91rem }
+  .review-studio button { min-height:34px; padding:.44em .83em }
+}
