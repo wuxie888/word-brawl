@@ -25,6 +25,7 @@ jobs:
         env:
           WORD_BRAWL_PUBLIC_URL: ${{ vars.WORD_BRAWL_PUBLIC_URL || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
       - run: npm run verify
+      - run: node scripts/release-manifest.mjs
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

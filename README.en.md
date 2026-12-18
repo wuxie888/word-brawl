@@ -1,10 +1,11 @@
 <p align="center">
-  <a href="https://wuxie888.github.io/word-brawl/"><img src="docs/media/cover.jpg" width="100%" alt="Word Brawl · Play in your browser"></a>
+  <a href="https://wordbrawl.wuxie.space/"><img src="docs/media/cover.jpg" width="100%" alt="Word Brawl · Play in your browser"></a>
 </p>
 
 <h3 align="center">One screen. Two players. Three correct answers unlock a super.</h3>
 <p align="center">
-  <a href="https://wuxie888.github.io/word-brawl/"><strong>Play now</strong></a> ·
+  <a href="https://wordbrawl.wuxie.space/"><strong>Play now</strong></a> ·
+  <a href="https://wuxie888.github.io/word-brawl/">Backup site</a> ·
   <a href="https://github.com/wuxie888/word-brawl/releases/latest/download/word-brawl.html">Download the offline game</a> ·
   <a href="https://github.com/wuxie888/word-brawl/releases/latest/download/word-brawl-match.mp4">Watch a match</a> ·
   <a href="README.md">中文</a>
@@ -12,7 +13,7 @@
 
 Word Brawl is a local two-player English vocabulary game with a Chinese interface. Share a keyboard or tap the answers on one screen. Each player gets a separate question, four choices and an independent timer. Pick the right answer to attack. A mistake breaks the combo, clears your energy and heals the opponent.
 
-<p align="center"><a href="https://wuxie888.github.io/word-brawl/"><img src="docs/media/gameplay.webp" width="768" alt="Match highlights with the two quiz panels, punches, kicks and special moves"></a></p>
+<p align="center"><a href="https://wordbrawl.wuxie.space/"><img src="docs/media/gameplay.webp" width="768" alt="Match highlights with the two quiz panels, punches, kicks and special moves"></a></p>
 
 ## Start a match
 

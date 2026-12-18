@@ -1,11 +1,12 @@
 <p align="center">
-  <a href="https://wuxie888.github.io/word-brawl/"><img src="docs/media/cover.jpg" width="100%" alt="单词大作战 · Word Brawl — 铆钉对跳线，点击进入游戏"></a>
+  <a href="https://wordbrawl.wuxie.space/"><img src="docs/media/cover.jpg" width="100%" alt="单词大作战 · Word Brawl — 铆钉对跳线，点击进入游戏"></a>
 </p>
 
 <h3 align="center">两个人，一块屏幕。答对出招，连对三题放必杀。</h3>
 
 <p align="center">
-  <a href="https://wuxie888.github.io/word-brawl/"><strong>▶ 在线开战</strong></a>　·　
+  <a href="https://wordbrawl.wuxie.space/"><strong>▶ 在线开战</strong></a>　·　
+  <a href="https://wuxie888.github.io/word-brawl/">备用入口</a>　·　
   <a href="https://github.com/wuxie888/word-brawl/releases/latest/download/word-brawl.html"><strong>下载离线版</strong></a>　·　
   <a href="https://github.com/wuxie888/word-brawl/releases/latest">实战录像</a>　·　
   <a href="README.en.md">English</a>
@@ -20,7 +21,7 @@
 **单词大作战** 是一款双人同屏英语词汇格斗游戏。左边刚认出菠萝，右边已经出拳。两个人各有一道题、四个选项和自己的倒计时，谁都不用等另一边。打完一局，两边可以各自复习错词，再慢放刚才那记 KO。
 
 <p align="center">
-  <a href="https://wuxie888.github.io/word-brawl/"><img src="docs/media/gameplay.webp" width="768" alt="实战节选。两边各自看图答题，铆钉打出熔核爆裂拳，跳线腾空还以雷闪回旋踢。"></a>
+  <a href="https://wordbrawl.wuxie.space/"><img src="docs/media/gameplay.webp" width="768" alt="实战节选。两边各自看图答题，铆钉打出熔核爆裂拳，跳线腾空还以雷闪回旋踢。"></a>
   <br>
   <sub>落日天台 · 铆钉 vs 跳线　/　<a href="https://github.com/wuxie888/word-brawl/releases/latest/download/word-brawl-match.mp4">看完整 12 秒对局，带游戏原声</a></sub>
 </p>
@@ -79,7 +80,7 @@ npm run verify
 | `dist/site/` | 静态网站，按需加载带内容哈希的 WebP 资源 |
 | `dist/单词大作战.html` | 单文件离线版，可直接复制到其他设备 |
 
-[GitHub Actions](.github/workflows/pages.yml) 在合并请求上执行测试。推送到 `main` 后，检查通过才发布 `dist/site/` 到 GitHub Pages。
+[GitHub Actions](.github/workflows/pages.yml) 在合并请求上执行测试。推送到 `main` 后，检查通过才发布 `dist/site/` 到 GitHub Pages。香港主站定期读取发布清单，校验文件的 SHA-256 后再切换版本。
 
 ## 游戏是怎么做的
 
