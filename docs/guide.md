@@ -46,6 +46,10 @@
 
 新版美术使用内置 ImageGen 生成，保留了[提示词与参考关系](art-prompts.json)和[游戏素材](../assets/)。词汇图卡沿用原项目。按压反馈和放射状火花分别改编自 Motion Anything 的 Button Press 与 Click Spark。音量、静音和闪电图标来自 Reicon。两份许可见 [Apache 2.0](licenses/Motion-Anything-Apache-2.0.txt) 和 [MIT](licenses/Reicon-MIT.txt)。
 
+## 首次入场
+
+网页版在封面加载完毕后准备当前两位角色、场景和题卡。开启节省流量模式或被浏览器判定为 2G 时，跳过这一步。入场进度显示已经准备好的素材数量。随时可点「返回」重新选人，下载完毕不会自行开战。两边都能显示题卡后才开始计时。
+
 ## 发布和离线包
 
 运行 `npm run build`，再运行 `npm run verify`。网页版和离线版使用相同的代码、题库与图片清单。校验命令会逐张比对两种产物与源文件，并检查许可、脚本和部署目录。

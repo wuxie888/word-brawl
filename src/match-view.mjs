@@ -50,16 +50,19 @@ export function matchView(match, pair, names, keys, classes, tools) {
 
 // A slow first request must never cost either player part of their timer.
 // Separate DOM nodes let both players draw the same card simultaneously.
-export async function prepareCards(list) {
+export async function prepareCards(list, onReady) {
   const decks = [new Map(), new Map()];
-  await Promise.all(list.words.flatMap(({ en }) => decks.map(async deck => {
-    const img = new Image();
-    img.alt = '图片题';
-    img.src = wordArt(list.id, en);
-    try { await img.decode(); }
-    catch { throw new Error('图卡 ' + en + ' 未能载入'); }
-    deck.set(en, img);
-  })));
+  await Promise.all(list.words.map(async ({ en }) => {
+    await Promise.all(decks.map(async deck => {
+      const img = new Image();
+      img.alt = '图片题';
+      img.src = wordArt(list.id, en);
+      try { await img.decode(); }
+      catch { throw new Error('图卡 ' + en + ' 未能载入'); }
+      deck.set(en, img);
+    }));
+    onReady?.();
+  }));
   return decks;
 }
 

@@ -3,8 +3,9 @@ import { heroes, stages, illustrated, art, portrait, wordArt } from './art.mjs';
 import { volumeIcon, mutedIcon } from './icons.mjs';
 import { enableSound, setTension, sound, say, stopSpeech, fightMusic, stopMusic } from './audio.mjs';
 import { createMatch, answer, releaseSuper, step, togglePause } from './battle.mjs';
-import { BattleStage, preloadStage } from './stage.mjs';
-import { matchView, connectPads, paintPanel, prepareCards } from './match-view.mjs';
+import { BattleStage } from './stage.mjs';
+import { matchView, connectPads, paintPanel } from './match-view.mjs';
+import { prepareEntry, showEntry } from './entry.mjs';
 import { rememberMove, previewTape, openReview } from './replay.mjs';
 import { animateRoster } from './selection.mjs';
 
@@ -123,7 +124,6 @@ function show(which, decks) {
   cancelAnimationFrame(frame);
   announcement.textContent = '';
   launchId++;
-  app.removeAttribute('aria-busy');
   app.inert = false;
   if (screen === 'battle' && which !== 'battle') {
     stopSpeech();
@@ -136,6 +136,7 @@ function show(which, decks) {
   screen = which;
   if (which === 'select') pickedAt = [performance.now(),performance.now()];
   render();
+  if (which === 'select') warmEntry();
   if (which === 'battle') {
     stage = new BattleStage(app.querySelector('canvas'), [heroFor(0), heroFor(1)], options.stage, paintings,
       (...cue) => { if (options.sound) sound(...cue); });
@@ -315,7 +316,36 @@ function renderParsed() {
   if (button) button.disabled = !playable(words) || !form.elements.name.value.trim();
 }
 
+function warmEntry() {
+  const connection = navigator.connection;
+  if (!globalThis.__WORD_BRAWL_FILES__ || document.hidden || app.inert ||
+      !['home','select'].includes(screen) || connection?.saveData ||
+      ['slow-2g', '2g'].includes(connection?.effectiveType)) return;
+  prepareEntry([heroFor(0),heroFor(1)], options.stage, options.mode === 'picture' ? activeList() : null);
+}
 
+async function loadEntry(pair, list) {
+  const ticket = ++launchId;
+  const entry = prepareEntry(pair, options.stage, list);
+  app.inert = true;
+  const close = showEntry(entry, pair, () => {
+    launchId++;
+    app.inert = false;
+    close();
+  });
+  try {
+    const ready = await entry.ready;
+    return ticket === launchId ? ready : null;
+  } catch (problem) {
+    if (ticket === launchId) toast('载入失败，' + problem.message + '，请重试');
+    return null;
+  } finally {
+    if (ticket === launchId) {
+      app.inert = false;
+      close();
+    }
+  }
+}
 
 function battleView() {
   const names = [0,1].map(i => safe(playerName(i)));
@@ -329,26 +359,15 @@ async function startMatch() {
   enableSound(options.sound);
   if (options.mode === 'picture' && !illustrated.has(activeList().id)) options.mode = 'en';
   persistOptions();
-  const ticket = ++launchId;
-  app.inert = true;
-  app.setAttribute('aria-busy', 'true');
-  try {
-    const assets = preloadStage([heroFor(0), heroFor(1)], options.stage);
-    const [, decks] = await Promise.all([
-      assets.ready, options.mode === 'picture' ? prepareCards(activeList()) : null
-    ]);
-    if (ticket !== launchId) return;
-    paintings = assets.images;
-    moves = [];
-    match = createMatch({ ...options }, activeList().words, performance.now());
-    setTension(false);
-    if (options.sound && options.music) fightMusic();
-    show('battle', decks);
-  } catch (problem) {
-    app.inert = false;
-    app.removeAttribute('aria-busy');
-    toast('载入失败，' + problem.message + '，请重试');
-  }
+  const pack = await loadEntry([heroFor(0), heroFor(1)], options.mode === 'picture' ? activeList() : null);
+  if (!pack) return;
+  paintings = pack.images;
+  moves = [];
+  match = createMatch({ ...options }, activeList().words, performance.now());
+  setTension(false);
+  if (options.sound && options.music) fightMusic();
+  show('battle', pack.decks);
+  if (document.hidden) pauseMatch();
 }
 
 function tick(now) {
@@ -418,23 +437,15 @@ async function watchMoves(side) {
   if (!tape.length) return;
   stopSpeech();
   enableSound(options.sound);
-  const ticket = ++launchId;
   const pair = [heroFor(0), heroFor(1)];
-  app.inert = true;
-  app.setAttribute('aria-busy','true');
+  const pack = await loadEntry(pair, null);
+  if (!pack) return;
   try {
-    const pack = preloadStage(pair, options.stage);
-    await pack.ready;
-    if (ticket !== launchId) return;
-    app.inert = false;
-    app.removeAttribute('aria-busy');
     openReview({ pair, arena: options.stage, images: pack.images, moves: tape, preview, reduced: quietMotion(),
       onSound: (...cue) => { if (options.sound) sound(...cue); },
       onExit: () => app.querySelector(preview ? '[data-action=preview][data-side="' + side + '"]' : '[data-action=replay]')?.focus({ preventScroll:true })
     });
   } catch (problem) {
-    app.inert = false;
-    app.removeAttribute('aria-busy');
     document.querySelector('.review-studio')?.remove();
     toast('载入失败，' + problem.message + '，请重试');
   }
@@ -630,6 +641,7 @@ for (const name of ['pointerup', 'pointercancel', 'pointerout']) {
 }
 
 window.addEventListener('keydown', event => {
+  if (app.inert) return;
   if (screen === 'home' && event.key === 'Enter' && !event.repeat && !event.target.closest('button')) {
     event.preventDefault();
     app.querySelector('[data-action=select]').click();
@@ -656,3 +668,5 @@ if (!['short','normal','long'].includes(options.length)) options.length = defaul
 if (![0,5,8,10,15].includes(options.seconds)) options.seconds = defaults.seconds;
 if (options.mode === 'picture' && !illustrated.has(activeList().id)) options.mode = 'en';
 show('home');
+// Let the title and cover finish first. Do not prefetch the full roster.
+window.addEventListener('load', warmEntry, { once:true });

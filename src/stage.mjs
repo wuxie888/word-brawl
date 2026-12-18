@@ -9,9 +9,9 @@ const dim = (x, min, max) => Math.min(max, Math.max(min, x));
 const bell = (age, length) => age < 0 ? 0 : 1 - clamp(age / length);
 const flip = (ctx, side) => ctx.scale(dirFor(side), 1);
 
-export function preloadStage(heroes, stage) {
+export function preloadStage(heroes, stage, onReady) {
   return loadPaintings([stage, 'impact', 'callouts', ...(heroes.some(h=>h.featured) ? ['ultimates'] : []),
-    ...heroes.flatMap(hero => [...sheetsFor(hero), closeup(hero).sheet])]);
+    ...heroes.flatMap(hero => [...sheetsFor(hero), closeup(hero).sheet])], onReady);
 }
 
 export function measureArena(w, h) {

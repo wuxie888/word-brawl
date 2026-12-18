@@ -98,12 +98,14 @@ function painting(key) {
   return ready;
 }
 
-export function loadPaintings(files) {
+export function loadPaintings(files, onReady) {
   const images = {};
-  const ready = Promise.all([...new Set(files)].map(async key => {
+  const unique = [...new Set(files)];
+  const ready = Promise.all(unique.map(async key => {
     images[key] = await painting(key);
+    onReady?.();
   }));
-  return { images, ready };
+  return { images, ready, total: unique.length };
 }
 
 export function paintCel(ctx, images, cel, size) {
