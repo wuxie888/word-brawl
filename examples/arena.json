@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "lists": [
+    {
+      "name": "擂台英语",
+      "grade": "其他",
+      "unit": "Word Brawl",
+      "words": [
+        { "en": "fighter", "zh": "格斗家" },
+        { "en": "opponent", "zh": "对手" },
+        { "en": "glove", "zh": "拳套" },
+        { "en": "shield", "zh": "护盾" },
+        { "en": "punch", "zh": "出拳" },
+        { "en": "kick", "zh": "踢腿" },
+        { "en": "dodge", "zh": "闪避" },
+        { "en": "block", "zh": "格挡" },
+        { "en": "jump", "zh": "跳跃" },
+        { "en": "combo", "zh": "连击" },
+        { "en": "charge up", "zh": "蓄力" },
+        { "en": "knock down", "zh": "击倒" },
+        { "en": "fight back", "zh": "还击" },
+        { "en": "victory", "zh": "胜利" },
+        { "en": "draw", "zh": "平局" },
+        { "en": "replay", "zh": "回放" }
+      ]
+    }
+  ]
+}
