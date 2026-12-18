@@ -1,4 +1,5 @@
-import { heroes, art } from './art.mjs';
+import { transfer } from './delivery.mjs';
+import { heroes, art, stages } from './art.mjs';
 import { atlasRects, cellExclusions } from './atlases.mjs';
 import { coreFrames, specialFrames, stanceFrames, squadFrames, attackVariant, fighterFrame } from './battle-motion.mjs';
 
@@ -41,6 +42,11 @@ export function sheetsFor(hero) {
   return ['squad-' + (slot - slot % 2)];
 }
 
+// Only the featured fighters have separate sheets for recovery and supers.
+export function entranceSheets(hero) {
+  return sheetsFor(hero).filter(name => !name.endsWith('-special'));
+}
+
 export function makeCels(hero) {
   const detailed = !!hero.featured;
   const offset = heroes.findIndex(h => h.id === hero.id) % 2 * 8;
@@ -76,18 +82,23 @@ export function celName(body, hero, reduced) {
 // A bounded cache allows the selection, preview and match screens to share
 // their selected sheets without retaining the entire roster in decoded form.
 const recentlyUsed = new Map();
-function painting(key) {
+function painting(key, priority) {
   let ready = recentlyUsed.get(key);
   if (!ready) {
-    ready = new Promise((resolve, reject) => {
+    const file = key + '.webp';
+    const url = art(file);
+    // Stages are also CSS backgrounds. Keep the browser's shared request.
+    const source = stages.some(stage => stage.id === key) ? Promise.resolve(url) : transfer(file, url, priority);
+    ready = source.then(src => new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = async () => {
         await img.decode?.().catch(() => {});
         resolve(img);
       };
       img.onerror = () => reject(new Error('无法读取 ' + key));
-      img.src = art(key + '.webp');
-    });
+      img.fetchPriority = priority;
+      img.src = src;
+    }));
     ready.catch(() => {
       if (recentlyUsed.get(key) === ready) recentlyUsed.delete(key);
     });
@@ -98,12 +109,11 @@ function painting(key) {
   return ready;
 }
 
-export function loadPaintings(files, onReady) {
-  const images = {};
+export function loadPaintings(files, onReady, images = {}, priority = 'high') {
   const unique = [...new Set(files)];
   const ready = Promise.all(unique.map(async key => {
-    images[key] = await painting(key);
-    onReady?.();
+    images[key] = await painting(key, priority);
+    onReady?.(key + '.webp');
   }));
   return { images, ready, total: unique.length };
 }

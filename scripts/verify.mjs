@@ -15,6 +15,7 @@ function manifest(html, name) {
 }
 const images = manifest(offline, '__WORD_BRAWL_ART__');
 const files = manifest(web, '__WORD_BRAWL_FILES__');
+const hashes = manifest(web, '__WORD_BRAWL_HASHES__');
 assert.deepEqual(Object.keys(files), Object.keys(images));
 assert.ok(Object.keys(images).length > 0);
 assert.ok(!web.includes('globalThis.__WORD_BRAWL_ART__='));
@@ -33,7 +34,8 @@ const deployed = await readdir(new URL('dist/site/assets/',root));
 assert.deepEqual(deployed.map(n=>'assets/'+n).sort(), Object.values(files).sort());
 for (const [key, path] of Object.entries(files)) {
   const original = await bytes('assets/' + key);
-  const hash = createHash('sha256').update(original).digest('hex').slice(0,12);
+  assert.deepEqual(hashes[key], [createHash('sha256').update(original).digest('hex'), original.length]);
+  const hash = hashes[key][0].slice(0,12);
   assert.equal(path, 'assets/' + key.slice(0, -5) + '.' + hash + '.webp');
   assert.ok(original.equals(Buffer.from(images[key], 'base64')), 'Offline image mismatch ' + key);
   assert.ok(original.equals(await bytes('dist/site/' + path)), 'Web image mismatch ' + key);

@@ -235,3 +235,12 @@
     overflow:visible
   }
 }
+
+.art-wait:not([hidden]) {
+  position:absolute; z-index:3; top:49%; left:50%; transform:translate(-50%,-50%);
+  display:flex; align-items:center; gap:.7em; padding:.4em .5em .4em 1em; white-space:nowrap;
+  background:#100e21f0; color:#fff; border:2px solid var(--gold); border-radius:.55rem;
+  font-weight:850; font-variant-numeric:tabular-nums;
+}
+.art-wait output { color:var(--gold) }
+.art-wait button { padding:.48em .8em; color:#151124; background:var(--gold); border-radius:.3em }

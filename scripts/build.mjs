@@ -81,9 +81,11 @@ await mkdir(site + 'assets', { recursive: true });
 await writeFile(root + 'dist/单词大作战.html', offline);
 console.log('dist/单词大作战.html (' + (Buffer.byteLength(offline) / 1048576).toFixed(1) + ' MiB, ' + required.size + ' images)');
 
+const hashes = {};
 const files = Object.fromEntries(await Promise.all(Object.keys(images).map(async key => {
   const bytes = Buffer.from(images[key], 'base64');
-  const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+  hashes[key] = [createHash('sha256').update(bytes).digest('hex'), bytes.length];
+  const hash = hashes[key][0].slice(0, 12);
   const file = 'assets/' + key.slice(0, -5) + '.' + hash + '.webp';
   await writeFile(site + file, bytes);
   return [key, file];
@@ -113,6 +115,7 @@ const tags = [
   '<meta name="twitter:description" content="' + description + '">',
   '<meta name="twitter:image" content="' + cover + '">'
 ];
-const web = page('globalThis.__WORD_BRAWL_FILES__=' + JSON.stringify(files), '\n    ' + tags.join('\n    '));
+const web = page('globalThis.__WORD_BRAWL_FILES__=' + JSON.stringify(files) +
+  ';\nglobalThis.__WORD_BRAWL_HASHES__=' + JSON.stringify(hashes), '\n    ' + tags.join('\n    '));
 await writeFile(site + 'index.html', web);
 console.log('dist/site/index.html (' + (Buffer.byteLength(web)/1024).toFixed(1) + ' KiB, separate images)');

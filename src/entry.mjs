@@ -1,3 +1,5 @@
+import { wordFile } from './art.mjs';
+import { transferred } from './delivery.mjs';
 import { preloadStage } from './stage.mjs';
 import { prepareCards } from './match-view.mjs';
 
@@ -9,35 +11,52 @@ export function prepareEntry(pair, stage, list = null) {
   if (prepared?.key === key) return prepared;
 
   const entry = { key, completed: 0, onProgress: null };
-  const advance = () => {
+  const complete = new Set();
+  const advance = file => {
+    complete.add(file);
     entry.completed++;
     entry.onProgress?.(entry.completed, entry.total);
   };
   const art = preloadStage(pair, stage, advance);
   entry.total = art.total + (list?.words.length ?? 0);
-  entry.ready = Promise.all([art.ready, list ? prepareCards(list, advance) : null])
-    .then(([, decks]) => ({ images: art.images, decks }));
+  const files = [...art.files, ...(list?.words ?? []).map(({en}) => wordFile(list.id, en))];
+  const sizes = globalThis.__WORD_BRAWL_HASHES__;
+  const totalBytes = files.reduce((n,f) => n + (sizes?.[f]?.[1] ?? 0), 0);
+  entry.progress = () => {
+    if (!totalBytes) return entry.completed / entry.total;
+    const done = files.reduce((n,f) => n + (complete.has(f) ? sizes[f][1] : transferred(f)), 0);
+    return entry.completed === entry.total ? 1 : Math.min(.99, done / totalBytes);
+  };
+  const decks = list ? prepareCards(list, advance) : null;
+  const opening = art.opening.then(() => ({ images: art.images }));
+  entry.ready = Promise.all([art.ready, decks]).then(([, cards]) => ({ images: art.images, decks: cards }));
+  // Fail immediately if a required effect failed before the walk-in.
+  entry.enter = Promise.race([opening, entry.ready]);
   prepared = entry;
   // Background loads are speculative. If any image fails, Start can retry.
-  entry.ready.catch(() => { if (prepared === entry) prepared = null; });
+  const forget = () => { if (prepared === entry) prepared = null; };
+  entry.enter.catch(forget);
+  entry.ready.catch(forget);
   return entry;
 }
 
-// The bar counts actual decoded sheets and playable cards, not elapsed time.
+// Stream progress for large sheets, plus fully decoded native images.
 // Returning from the dialog cancels entry, keeping the loaded files for retry.
 export function showEntry(entry, pair, onCancel) {
   const dialog = document.querySelector('#entrance');
   const progress = dialog.querySelector('progress');
   const output = dialog.querySelector('output');
   const form = dialog.querySelector('form');
-  const update = (done, total) => {
-    progress.max = total;
-    progress.value = done;
-    output.textContent = done + ' / ' + total;
+  let refresh;
+  const update = () => {
+    progress.max = 1;
+    progress.value = entry.progress();
+    output.textContent = Math.floor(progress.value * 100) + '%';
   };
   const timer = setTimeout(() => {
     dialog.querySelectorAll('h2 span').forEach((name,i) => name.textContent = pair[i].name);
-    update(entry.completed, entry.total);
+    update();
+    refresh = setInterval(update, 140);
     entry.onProgress = update;
     form.onsubmit = dialog.oncancel = e => {
       e.preventDefault();
@@ -47,6 +66,7 @@ export function showEntry(entry, pair, onCancel) {
   }, 180);
   return () => {
     clearTimeout(timer);
+    clearInterval(refresh);
     entry.onProgress = null;
     form.onsubmit = dialog.oncancel = null;
     if (dialog.open) dialog.close();

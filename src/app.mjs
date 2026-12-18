@@ -41,6 +41,9 @@ let listFilter = 'all';
 let teams = ['全部', '全部'];
 let editing = null;
 let match = null;
+let pendingArt = null;
+let thumbnailTimer;
+let thumbnailsShown = false;
 let stage = null;
 let paintings = null;
 let selectBack = 'home';
@@ -128,6 +131,7 @@ function show(which, decks) {
   if (screen === 'battle' && which !== 'battle') {
     stopSpeech();
     stopMusic();
+    pendingArt = null;
     stage = null;
     battleRefs = [];
     paintings = null;
@@ -136,7 +140,6 @@ function show(which, decks) {
   screen = which;
   if (which === 'select') pickedAt = [performance.now(),performance.now()];
   render();
-  if (which === 'select') warmEntry();
   if (which === 'battle') {
     stage = new BattleStage(app.querySelector('canvas'), [heroFor(0), heroFor(1)], options.stage, paintings,
       (...cue) => { if (options.sound) sound(...cue); });
@@ -147,6 +150,7 @@ function show(which, decks) {
 }
 
 function render(changed = null) {
+  clearTimeout(thumbnailTimer);
   stopRoster?.();
   stopRoster = undefined;
   const focused = app.contains(document.activeElement) && app.classList.contains('screen-' + screen)
@@ -159,6 +163,10 @@ function render(changed = null) {
   root.dataset.calm = String(quietMotion());
   app.innerHTML = views[screen]();
   if (screen === 'select') {
+    // Start the right matchup on every fighter or stage change. The portrait
+    // previews share the decoded attack sheets with the upcoming match.
+    warmEntry();
+    scheduleThumbnails();
     stopRoster = animateRoster(app,[heroFor(0),heroFor(1)],pickedAt,changed,quietMotion());
   }
   app.querySelectorAll('.roster-grid,.setup-body,.list-grid,.manager-grid,.rule-panel,.roster-body').forEach((node,i) => {
@@ -253,7 +261,7 @@ function rosterPanel(side) {
     '<div class="filter-row">' + teamNames.map(team => control(team, 'team', 'pill', 'aria-pressed="' + (team === group) +
       '" data-side="' + side + '" data-value="' + team + '"')).join('') + '</div>' +
     '<div class="roster-grid">' + candidates.map(hero => control(
-      '<div class="thumb"><img src="' + portrait(hero) + '" alt="" loading="lazy"></div><span>' + hero.name + '</span>', 'hero', 'hero-tile',
+      '<div class="thumb"><img data-portrait="' + portrait(hero) + '" alt="" loading="lazy" fetchpriority="low"></div><span>' + hero.name + '</span>', 'hero', 'hero-tile',
       'data-side="' + side + '" data-id="' + hero.id + '" aria-pressed="' + (selected.id === hero.id) + '"')).join('') +
     '</div><div class="roster-bottom"><label><span class="sr-only">' + labels[side] + '姓名</span><input data-name="' + side +
     '" maxlength="12" placeholder="' + labels[side] + '姓名（可选）" value="' + safe(options.names?.[side]) + '"></label>' +
@@ -267,7 +275,8 @@ function selectionView() {
     '<main class="roster-body">' + [0, 1].map(rosterPanel).join('') + '</main>' +
     '<footer class="screen-footer select-footer"><div class="stage-list" aria-label="选择场景">' +
     stages.map(item => control('<span>' + item.name + '</span>', 'option','stage-option',
-      'style="background-image:url(' + art(item.id + '.webp') + ')" data-field="stage" data-value="' + item.id +
+      'style="background-image:' + (item.id === options.stage ? 'url(' + art(item.id + '.webp') + ')' : 'none') +
+      '" data-field="stage" data-value="' + item.id +
       '" aria-pressed="' + (options.stage === item.id) + '"')).join('') +
     '</div><span class="match-summary">' + safe(activeList().name) + ' · ' + modes.find(([id]) => id === options.mode)?.[1] +
     '</span>' + primary('开战' + forwardIcon,'start') + '</footer>';
@@ -316,6 +325,23 @@ function renderParsed() {
   if (button) button.disabled = !playable(words) || !form.elements.name.value.trim();
 }
 
+// A quick start should not download every off-screen portrait and two
+// full-size maps behind the loading dialog. The selected art is immediate.
+function scheduleThumbnails() {
+  if (screen !== 'select' || app.inert) return;
+  const show = () => {
+    if (app.inert || screen !== 'select') return;
+    thumbnailsShown = true;
+    for (const img of app.querySelectorAll('[data-portrait]')) img.src = img.dataset.portrait;
+    for (const button of app.querySelectorAll('.stage-option[aria-pressed=false]')) {
+      button.style.backgroundImage = 'url(' + art(button.dataset.value + '.webp') + ')';
+    }
+  };
+  clearTimeout(thumbnailTimer);
+  if (!thumbnailsShown && globalThis.__WORD_BRAWL_FILES__) thumbnailTimer = setTimeout(show, 260);
+  else show();
+}
+
 function warmEntry() {
   const connection = navigator.connection;
   if (!globalThis.__WORD_BRAWL_FILES__ || document.hidden || app.inert ||
@@ -324,7 +350,7 @@ function warmEntry() {
   prepareEntry([heroFor(0),heroFor(1)], options.stage, options.mode === 'picture' ? activeList() : null);
 }
 
-async function loadEntry(pair, list) {
+async function loadEntry(pair, list, walkIn = false) {
   const ticket = ++launchId;
   const entry = prepareEntry(pair, options.stage, list);
   app.inert = true;
@@ -332,12 +358,17 @@ async function loadEntry(pair, list) {
     launchId++;
     app.inert = false;
     close();
+    scheduleThumbnails();
   });
   try {
-    const ready = await entry.ready;
-    return ticket === launchId ? ready : null;
+    const pack = await (walkIn ? entry.enter : entry.ready);
+    return ticket === launchId ? { ...pack, entry } : null;
   } catch (problem) {
-    if (ticket === launchId) toast('载入失败，' + problem.message + '，请重试');
+    if (ticket === launchId) {
+      toast('载入失败，' + problem.message + '，请重试');
+      app.inert = false;
+      scheduleThumbnails();
+    }
     return null;
   } finally {
     if (ticket === launchId) {
@@ -348,6 +379,7 @@ async function loadEntry(pair, list) {
 }
 
 function battleView() {
+  root.style.setProperty('--callouts-art', 'url("' + art('callouts.webp') + '")');
   const names = [0,1].map(i => safe(playerName(i)));
   return matchView(match, [heroFor(0), heroFor(1)], names, keys, sideClasses, soundControl() + fullControl());
 }
@@ -359,7 +391,7 @@ async function startMatch() {
   enableSound(options.sound);
   if (options.mode === 'picture' && !illustrated.has(activeList().id)) options.mode = 'en';
   persistOptions();
-  const pack = await loadEntry([heroFor(0), heroFor(1)], options.mode === 'picture' ? activeList() : null);
+  const pack = await loadEntry([heroFor(0), heroFor(1)], options.mode === 'picture' ? activeList() : null, true);
   if (!pack) return;
   paintings = pack.images;
   moves = [];
@@ -367,11 +399,35 @@ async function startMatch() {
   setTension(false);
   if (options.sound && options.music) fightMusic();
   show('battle', pack.decks);
+  const current = match;
+  pendingArt = pack.entry;
+  pendingArt.ready.then(({ decks }) => {
+    if (match !== current || screen !== 'battle') return;
+    battleRefs.forEach((ref,i) => { ref.cards = decks?.[i]; });
+    pendingArt = null;
+    app.querySelector('.art-wait').hidden = true;
+  }, problem => {
+    if (match !== current || screen !== 'battle') return;
+    show('select');
+    toast('载入失败，' + problem.message + '，请重试');
+  });
   if (document.hidden) pauseMatch();
 }
 
 function tick(now) {
   if (screen !== 'battle') return;
+  // On a slow connection keep both fighters moving, with neither player's
+  // question clock running. Never cross GO before every effect is decoded.
+  const stalled = pendingArt && match.pausedAt === null && now >= match.startAt - 400;
+  if (stalled) {
+    stage.waited += now + 400 - match.startAt;
+    match.startAt = now + 400;
+    const status = app.querySelector('.art-wait');
+    status.hidden = false;
+    const output = status.querySelector('output');
+    const value = Math.floor(pendingArt.progress() * 100) + '%';
+    if (output.value !== value) output.value = value;
+  }
   step(match, now);
   if (match.phase === 'ended') {
     show('result');
@@ -392,7 +448,7 @@ function tick(now) {
     if (event.word && options.speech) say(event.word);
     stage.cue(event, event.at === undefined ? elapsed : event.at - origin, quiet);
   }
-  if (match.pausedAt === null) stage.draw(elapsed, match.players, quiet);
+  if (match.pausedAt === null) stage.draw(elapsed, match.players, quiet, stalled);
   setTension(match.players.some(p => p.hp < .25 * match.hp));
   match.players.forEach((fighter, side) => {
     const changes = paintPanel(battleRefs[side], match, side, visual);
@@ -440,6 +496,7 @@ async function watchMoves(side) {
   const pair = [heroFor(0), heroFor(1)];
   const pack = await loadEntry(pair, null);
   if (!pack) return;
+  scheduleThumbnails();
   try {
     openReview({ pair, arena: options.stage, images: pack.images, moves: tape, preview, reduced: quietMotion(),
       onSound: (...cue) => { if (options.sound) sound(...cue); },

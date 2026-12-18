@@ -1,4 +1,4 @@
-import { makeCels, sheetsFor, paintCel, loadPaintings, celName } from './sprites.mjs';
+import { makeCels, sheetsFor, entranceSheets, paintCel, loadPaintings, celName } from './sprites.mjs';
 import { impactDelay } from './battle-motion.mjs';
 import { auraFor, floorBurst, blowTrail } from './battle-effects.mjs';
 
@@ -9,7 +9,8 @@ export function animateRoster(root, pair, since, changed, calm) {
   let disposed = false;
   let handle = 0;
   const cards = [...root.querySelectorAll('.hero-preview')];
-  const paintings = loadPaintings(pair.flatMap(sheetsFor));
+  const paintings = loadPaintings(pair.flatMap((hero, side) =>
+    side === changed ? sheetsFor(hero) : entranceSheets(hero)));
   const fighters = pair.map((hero,i) => ({
     hero, cels: makeCels(hero), aura: auraFor(hero), changed: changed === i,
     ctx: cards[i].querySelector('canvas').getContext('2d')

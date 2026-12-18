@@ -1,3 +1,5 @@
+import { delivered } from './delivery.mjs';
+
 export const heroes = [
   { id: 'ember', name: '铆钉', species: '熔炉拳手', team: '港口队', move: '熔核爆裂拳', line: '听见引擎的声音了吗？', style: 'strike', featured: true },
   { id: 'spring', name: '跳线', species: '闪电踢手', team: '跑道队', move: '雷闪回旋踢', line: '眨眼的工夫，就到你身后了。', style: 'kick', featured: true },
@@ -81,6 +83,7 @@ export const stages = [
 // The offline build stores each binary once. Materialise only the pictures
 // actually viewed, without inserting megabytes of base64 into the DOM.
 export function art(file) {
+  if (delivered(file)) return delivered(file);
   const packed = globalThis.__WORD_BRAWL_ART__;
   if (!packed || !packed[file]) {
     const path = globalThis.__WORD_BRAWL_FILES__?.[file] ?? 'assets/' + file;
@@ -114,6 +117,10 @@ export function closeup(hero) {
   return { sheet, center, mirrored: index === 1, top: (row + inset)/rows, height: (1 - 2*inset)/rows };
 }
 
+export function wordFile(list, word) {
+  return list + '-' + word.toLowerCase().replaceAll(' ', '-') + '.webp';
+}
+
 export function wordArt(list, word) {
-  return art(list + '-' + word.toLowerCase().replaceAll(' ', '-') + '.webp');
+  return art(wordFile(list, word));
 }

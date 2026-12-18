@@ -1,7 +1,7 @@
 import { createArena, sampleArena, queueArenaStrike, landArenaStrike, finishArena } from './arena.mjs';
 import { closeup } from './art.mjs';
 import { impactDelay, strikeSteps, attackVariant } from './battle-motion.mjs';
-import { makeCels, celName, loadPaintings, paintCel, sheetsFor } from './sprites.mjs';
+import { makeCels, celName, loadPaintings, paintCel, sheetsFor, entranceSheets } from './sprites.mjs';
 import { atmosphere, blowTrail, chargeArt, cutIn, detonate, shockwave, focusLines, floorBurst, inkText, light, auraFor, clamp, easeOut, tau } from './battle-effects.mjs';
 
 const dirFor = side => side ? -1 : 1;
@@ -10,8 +10,17 @@ const bell = (age, length) => age < 0 ? 0 : 1 - clamp(age / length);
 const flip = (ctx, side) => ctx.scale(dirFor(side), 1);
 
 export function preloadStage(heroes, stage, onReady) {
-  return loadPaintings([stage, 'impact', 'callouts', ...(heroes.some(h=>h.featured) ? ['ultimates'] : []),
-    ...heroes.flatMap(hero => [...sheetsFor(hero), closeup(hero).sheet])], onReady);
+  // The walk-in and idle cycles need no contact or recovery frames. Keep
+  // both phases on the same image table so the first hit uses the full art.
+  const first = new Set([stage, ...heroes.flatMap(entranceSheets), 'callouts',
+    ...heroes.map(hero => closeup(hero).sheet)]);
+  const later = ['impact', ...heroes.flatMap(sheetsFor).filter(name => !first.has(name))];
+  if (heroes.some(hero => hero.featured)) later.push('ultimates');
+  const start = loadPaintings(first, onReady);
+  const finish = loadPaintings(later, onReady, start.images, 'low');
+  return { files: [...new Set([...first, ...later])].map(key => key + '.webp'),
+    images: start.images, opening: start.ready, total: start.total + finish.total,
+    ready: Promise.all([start.ready, finish.ready]) };
 }
 
 export function measureArena(w, h) {
@@ -38,6 +47,7 @@ export class BattleStage {
     this.events = [];
     this.sounds = [];
     this.ko = Infinity;
+    this.waited = 0;
   }
   silenceThrough(at) {
     this.sounds = this.sounds.filter(sound => sound.at > at);
@@ -91,7 +101,7 @@ export class BattleStage {
       this.sounds.push({ at, type, side });
     } else if (type === 'start') this.onSound('start');
   }
-  draw(ms, players, reduced) {
+  draw(ms, players, reduced, waiting = false) {
     this.resize();
     const { ctx, layout, images, stage, actors } = this;
     const { w, h, size, reach, ground } = layout;
@@ -102,6 +112,8 @@ export class BattleStage {
       return false;
     });
     const bodies = sampleArena(this.arena, ms, reach, reduced);
+    const ambient = ms + this.waited;
+    for (const body of bodies) if (body.pose === 'idle') body.elapsed += this.waited;
     const bursts = events.filter(e => e.type === 'burst' && ms >= e.at);
     const focus = bursts.at(-1);
     const supers = events.filter(e => e.heavy && e.type === 'super' && ms >= e.at && ms < e.at + 964 && this.ko > ms);
@@ -125,7 +137,7 @@ export class BattleStage {
     // Crop the skyline, never the feet. Tall phones retain the whole platform.
     const offsetY = (h - bgH) * .833;
     ctx.drawImage(art, (w - bgW) / 2, offsetY, bgW, bgH);
-    if (!reduced) atmosphere(ctx, stage, w, h, ms, false);
+    if (!reduced) atmosphere(ctx, stage, w, h, ambient, false);
     const veil = ctx.createLinearGradient(0, 0, 0, h);
     veil.addColorStop(0, '#08091c98'); veil.addColorStop(.262, '#11102706');
     veil.addColorStop(.66, '#14102512'); veil.addColorStop(1, '#0303184c');
@@ -187,13 +199,13 @@ export class BattleStage {
         if (!e.trade || e.side === 0) shockwave(ctx, images.impact, e, ms - e.at, e.x * w, y, size, ground);
       }
     }
-    for (const side of order) this.paintFighter(side, bodies[side], ms, reduced);
+    for (const side of order) this.paintFighter(side, bodies[side], ambient, reduced);
     for (const e of bursts) {
       const x = e.x * w;
       const { y } = this.point(e.x, e.lift, e.aura, e.heavy, e.variant, e.dir);
       if (!e.trade || e.side === 0) detonate(ctx, images.impact, e, ms - e.at, x, y, size, reduced);
     }
-    if (!reduced) atmosphere(ctx, stage, w, h, ms, true);
+    if (!reduced) atmosphere(ctx, stage, w, h, ambient, true);
     ctx.restore();
 
     for (const e of events) {
@@ -202,7 +214,7 @@ export class BattleStage {
     for (const e of cuts) {
       cutIn(ctx, images, actors[e.side].hero, e.side, e.aura, w, h, ms - e.at, cuts.length > 1, reduced);
     }
-    if (ms < 3250 || koAge >= 0) this.callout(ms, koAge, reduced);
+    if (!waiting && (ms < 3250 || koAge >= 0)) this.callout(ms, koAge, reduced);
   }
   point(x, lift, aura, heavy, variant, dir) {
     const { w, h, ground, size } = this.layout;

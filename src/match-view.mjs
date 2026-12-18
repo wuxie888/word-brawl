@@ -1,4 +1,4 @@
-import { closeup, art, wordArt } from './art.mjs';
+import { closeup, art, wordArt, wordFile } from './art.mjs';
 import { boltIcon } from './icons.mjs';
 
 const shieldMark = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 4v6c0 4-4 8-9 10-5-2-9-6-9-10V6Z" fill="currentColor"/><path d="M12 6v12c3-2 5-4 5-7V8Z" fill="#14204a"/></svg>';
@@ -38,6 +38,7 @@ export function matchView(match, pair, names, keys, classes, tools) {
     '<div class="hud">' + hud[0] + '<div class="hud-mid"><span class="vs-mark" aria-label="对战"></span>' +
     '<button type="button" data-action="pause" title="暂停 (Esc)" aria-label="暂停" class="pause-button">' +
     pauseMark + '</button></div>' + hud[1] + '</div></div>' +
+    '<div class="art-wait" role="status" hidden>准备开战 <output></output><button type="button" data-action="select">返回</button></div>' +
     '<div class="battle-answers">' + pads.join('') + '</div>' +
     '<div id="pause-layer" class="modal-layer" hidden><section class="pause-card panel" role="dialog" aria-modal="true" aria-labelledby="paused-title">' +
     '<div class="header-actions">' + tools + '</div><h2 id="paused-title">对战暂停</h2>' +
@@ -55,13 +56,14 @@ export async function prepareCards(list, onReady) {
   await Promise.all(list.words.map(async ({ en }) => {
     await Promise.all(decks.map(async deck => {
       const img = new Image();
+      img.fetchPriority = 'low';
       img.alt = '图片题';
       img.src = wordArt(list.id, en);
       try { await img.decode(); }
       catch { throw new Error('图卡 ' + en + ' 未能载入'); }
       deck.set(en, img);
     }));
-    onReady?.();
+    onReady?.(wordFile(list.id, en));
   }));
   return decks;
 }

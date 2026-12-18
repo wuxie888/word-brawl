@@ -48,6 +48,8 @@ Open [the local game](http://127.0.0.1:4180/). In another terminal, run `npm tes
 
 The Canvas 2D renderer uses 456 poses across 50 fighters. Each lead has 36 poses and the other fighters have eight apiece. Damage rules are shared across the roster. See the [guide](docs/guide.md), [art prompts](docs/art-prompts.json) and [contribution notes](CONTRIBUTING.md).
 
+On the live site, the walk-in animation overlaps remaining downloads. Both sides wait for decoded cards and combat effects before the question timers start. On slow connections the production site can fetch static sheets from the project's GitHub Pages mirror without cookies, referrer or gameplay data. The client verifies the size and SHA-256 digest. Data Saver, self-hosted and offline editions skip this mirror.
+
 ## License
 
 [MIT](LICENSE). Artwork was created with ImageGen. Button Press and Click Spark are adapted from Motion Anything under [Apache 2.0](docs/licenses/Motion-Anything-Apache-2.0.txt). Volume, mute and lightning icons are from Reicon under its [MIT license](docs/licenses/Reicon-MIT.txt).
